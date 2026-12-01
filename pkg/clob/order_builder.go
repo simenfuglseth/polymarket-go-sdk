@@ -35,9 +35,10 @@ type OrderBuilder struct {
 	postOnly      *bool
 
 	// V2 fields
-	timestamp int64
-	metadata  string
-	builder   string
+	timestamp  int64
+	metadata   string
+	builder    string
+	exchangeV3 bool
 
 	saltGenerator SaltGenerator
 
@@ -143,6 +144,12 @@ func (b *OrderBuilder) Metadata(metadata string) *OrderBuilder {
 // Builder sets the bytes32 builder code for attribution.
 func (b *OrderBuilder) Builder(builder string) *OrderBuilder {
 	b.builder = builder
+	return b
+}
+
+// ExchangeV3 selects Polymarket Protocol V2 ExchangeV3 and EIP-712 domain version "3".
+func (b *OrderBuilder) ExchangeV3(v bool) *OrderBuilder {
+	b.exchangeV3 = v
 	return b
 }
 
@@ -504,5 +511,6 @@ func (b *OrderBuilder) buildLimit(ctx context.Context) (*clobtypes.Order, error)
 		Timestamp:     timestamp,
 		Metadata:      b.metadata,
 		Builder:       b.builder,
+		ExchangeV3:    b.exchangeV3,
 	}, nil
 }

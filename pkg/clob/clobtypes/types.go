@@ -494,6 +494,7 @@ type (
 		Metadata      string        `json:"metadata,omitempty"`         // 0x-prefixed bytes32 hex
 		Builder       string        `json:"builder,omitempty"`          // 0x-prefixed bytes32 hex builder code
 		NegRisk       bool          `json:"-"`                          // selects negRiskExchangeV2 as EIP-712 verifying contract; not serialized
+		ExchangeV3    bool          `json:"-"`                          // selects Protocol V2 ExchangeV3 and EIP-712 domain version "3"; not serialized
 	}
 
 	PriceHistoryPoint struct {

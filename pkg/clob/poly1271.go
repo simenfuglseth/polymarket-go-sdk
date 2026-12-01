@@ -73,7 +73,8 @@ func signPoly1271Order(signer auth.Signer, order *clobtypes.Order) (string, erro
 		Builder:       padBytes32(order.Builder),
 	}
 
-	domainSeparator := poly1271ExchangeDomainSeparator(common.HexToAddress(poly1271ExchangeV2Address), signer.ChainID().Int64())
+	verifyingContract, domainVersion := exchangeDomainForOrder(order)
+	domainSeparator := poly1271ExchangeDomainSeparator(common.HexToAddress(verifyingContract), domainVersion, signer.ChainID().Int64())
 	contentsHash, err := poly1271OrderStructHash(orderForHash)
 	if err != nil {
 		return "", err
@@ -99,11 +100,21 @@ func signPoly1271Order(signer auth.Signer, order *clobtypes.Order) (string, erro
 	return wrapPoly1271Signature(innerSignature, domainSeparator, contentsHash), nil
 }
 
-func poly1271ExchangeDomainSeparator(exchange common.Address, chainID int64) []byte {
+func exchangeDomainForOrder(order *clobtypes.Order) (verifyingContract, domainVersion string) {
+	if order != nil && order.ExchangeV3 {
+		return ExchangeV3Address, "3"
+	}
+	if order != nil && order.NegRisk {
+		return NegRiskExchangeV2Address, "2"
+	}
+	return ExchangeV2Address, "2"
+}
+
+func poly1271ExchangeDomainSeparator(exchange common.Address, domainVersion string, chainID int64) []byte {
 	return crypto.Keccak256(
 		poly1271ABIBytes32(poly1271EIP712DomainType),
 		poly1271ABIBytes32(poly1271ExchangeDomainName),
-		poly1271ABIBytes32(poly1271ExchangeDomainVersion),
+		poly1271ABIBytes32(domainVersion),
 		poly1271ABIUint(big.NewInt(chainID)),
 		poly1271ABIAddress(exchange),
 	)

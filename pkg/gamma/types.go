@@ -212,22 +212,25 @@ type PublicSearchRequest struct {
 }
 
 type Market struct {
-	ID                    string  `json:"id"`
-	Question              string  `json:"question"`
-	ConditionID           string  `json:"conditionId"`
-	Slug                  string  `json:"slug"`
-	ResolutionSource      string  `json:"resolutionSource"`
-	EndDate               string  `json:"endDate"`
+	ID                    string   `json:"id"`
+	Question              string   `json:"question"`
+	ConditionID           string   `json:"conditionId"`
+	Slug                  string   `json:"slug"`
+	Version               string   `json:"version,omitempty"`
+	ResolutionSource      string   `json:"resolutionSource"`
+	ResolutionStatus      string   `json:"resolutionStatus,omitempty"`
+	EndDate               string   `json:"endDate"`
 	Liquidity             decimal.Decimal `json:"liquidity"`
 	StartDate             string          `json:"startDate"`
 	Volume                decimal.Decimal `json:"volume"`
-	Active                bool    `json:"active"`
-	Closed                bool    `json:"closed"`
-	MarketMakerAddress    string  `json:"marketMakerAddress"`
-	Tags                  []Tag   `json:"tags"`
-	Tokens                []Token `json:"tokens"`
-	ClobTokenIds          string  `json:"clobTokenIds"`
-	Outcomes              string  `json:"outcomes"`
+	Active                bool     `json:"active"`
+	Closed                bool     `json:"closed"`
+	MarketMakerAddress    string   `json:"marketMakerAddress"`
+	Tags                  []Tag    `json:"tags"`
+	Tokens                []Token  `json:"tokens"`
+	ClobTokenIds          string   `json:"clobTokenIds"`
+	PositionIds           []string `json:"positionIds,omitempty"`
+	Outcomes              string   `json:"outcomes"`
 	OutcomePrices         string  `json:"outcomePrices"`
 	Rewards               Rewards `json:"rewards"`
 	NegRisk               bool    `json:"negRisk"`
@@ -281,9 +284,25 @@ type Market struct {
 	OneYearPriceChange    float64 `json:"oneYearPriceChange,omitempty"`
 }
 
-// ParsedTokens builds a Token slice by combining ClobTokenIds and Outcomes.
-// Returns nil if the fields cannot be parsed.
+// ParsedTokens builds a Token slice by combining PositionIds (for Protocol V2)
+// or ClobTokenIds (for V1/CTF) with Outcomes. Returns nil if the fields cannot
+// be parsed.
 func (m *Market) ParsedTokens() []Token {
+	if m.Version == "v2" {
+		if len(m.PositionIds) == 0 {
+			return nil
+		}
+		var outcomes []string
+		_ = json.Unmarshal([]byte(m.Outcomes), &outcomes)
+		tokens := make([]Token, len(m.PositionIds))
+		for i, id := range m.PositionIds {
+			tokens[i].TokenID = id
+			if i < len(outcomes) {
+				tokens[i].Outcome = outcomes[i]
+			}
+		}
+		return tokens
+	}
 	if len(m.Tokens) > 0 {
 		return m.Tokens
 	}
